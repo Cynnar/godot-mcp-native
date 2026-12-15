@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://bst04d5jsc8g8"]
+
+[ext_resource type="Script" uid="uid://b76e67ix0pd08" path="res://scripts/t48_move.gd" id="1_0lecf"]
+
+[node name="T48" type="Node2D" unique_id=2119134311]
+
+[node name="Group" type="Node2D" parent="." unique_id=654030224]
+
+[node name="Player" type="Sprite2D" parent="Group" unique_id=1070303242]
+modulate = Color(1, 0.5, 0.5, 1)
+position = Vector2(120, 80)
+rotation = 0.5235988
+scale = Vector2(1.5, 1.5)
+script = ExtResource("1_0lecf")
+
+[node name="Group2" type="Node2D" parent="." unique_id=1911298032]
+
+[node name="Box" type="ColorRect" parent="." unique_id=1811063898]
+offset_left = 200.0
+offset_top = 150.0
+offset_right = 400.0
+offset_bottom = 270.0
+color = Color(0.9, 0.2, 0.2, 1)

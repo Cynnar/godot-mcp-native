@@ -32,6 +32,8 @@ var _registry: ToolRegistry
 var _log_capture: LogCapture
 var _tool_modules: Array = []  # kept alive: Callables do not hold RefCounted objects
 var _dock: McpDock
+## Godot 4.8+ wraps the panel in an EditorDock; older versions use the bottom panel.
+var _dock_wrapper: Control
 var _game_bridge: GameBridge
 
 
@@ -86,10 +88,38 @@ func _enter_tree() -> void:
 	_dock.set_read_only(_registry.read_only_mode)
 	_dock.read_only_toggled.connect(_on_read_only_toggled)
 	_dock.port_change_requested.connect(_on_port_change_requested)
-	add_control_to_bottom_panel(_dock, "MCP")
+	_add_dock_panel()
 
 	_start_server()
 	set_process(true)
+
+
+## Adds the MCP panel to the bottom of the editor. Godot 4.8 deprecates
+## add_control_to_bottom_panel() in favour of add_dock() with an EditorDock.
+## EditorDock does not exist before 4.8, so it is looked up by name at runtime
+## and the old call is used as the fallback on older versions.
+func _add_dock_panel() -> void:
+	if ClassDB.class_exists("EditorDock") and has_method("add_dock"):
+		var wrapper: Control = ClassDB.instantiate("EditorDock")
+		wrapper.set("title", "MCP")
+		wrapper.set("layout_key", "godot_mcp_native")
+		wrapper.set("default_slot", 8)  # EditorDock.DOCK_SLOT_BOTTOM
+		wrapper.add_child(_dock)
+		call("add_dock", wrapper)
+		_dock_wrapper = wrapper
+	else:
+		add_control_to_bottom_panel(_dock, "MCP")
+
+
+func _remove_dock_panel() -> void:
+	if _dock_wrapper:
+		call("remove_dock", _dock_wrapper)
+		_dock_wrapper.queue_free()  # also frees the dock inside it
+		_dock_wrapper = null
+	elif _dock:
+		remove_control_from_bottom_panel(_dock)
+		_dock.queue_free()
+	_dock = null
 
 
 ## The port the server should try first: the project's saved choice or the default.
@@ -138,9 +168,7 @@ func _exit_tree() -> void:
 	set_process(false)
 	if _http:
 		_http.stop()
-	if _dock:
-		remove_control_from_bottom_panel(_dock)
-		_dock.queue_free()
+	_remove_dock_panel()
 	if _game_bridge:
 		remove_debugger_plugin(_game_bridge)
 	if _log_capture:
